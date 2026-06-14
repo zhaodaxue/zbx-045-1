@@ -1,0 +1,6 @@
+node_modules
+dist
+.git
+.trae
+*.md
+!README.md
