@@ -1,6 +1,7 @@
 import express, {
   type Request,
   type Response,
+  type NextFunction,
 } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -36,12 +37,13 @@ if (process.env.NODE_ENV === "production") {
   });
 }
 
-app.use((error: Error, _req: Request, res: Response) => {
-  res.status(500).json({ success: false, error: "服务器内部错误" });
-});
-
 app.use((_req: Request, res: Response) => {
   res.status(404).json({ success: false, error: "接口未找到" });
+});
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+app.use((error: Error, _req: Request, res: Response, _next: NextFunction) => {
+  res.status(500).json({ success: false, error: "服务器内部错误" });
 });
 
 export default app;

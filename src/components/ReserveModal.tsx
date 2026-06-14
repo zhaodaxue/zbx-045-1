@@ -1,25 +1,18 @@
 import { useState } from "react";
 import { useStationStore } from "../stores/stationStore";
-import { X, Bike } from "lucide-react";
+import { X, Bike, AlertCircle } from "lucide-react";
 
 export function ReserveModal() {
-  const [stationId, setStationId] = useState<"A" | "B">("A");
-  const [nickname, setNickname] = useState("");
-  const [description, setDescription] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
   const reserveResult = useStationStore((s) => s.reserveResult);
-  const reserve = useStationStore((s) => s.reserve);
+  const reserveError = useStationStore((s) => s.reserveError);
   const clearReserveResult = useStationStore((s) => s.clearReserveResult);
+  const [submitting] = useState(false);
 
   const handleClose = () => {
     clearReserveResult();
-    setNickname("");
-    setDescription("");
-    setStationId("A");
   };
 
-  if (!reserveResult && !submitting) return null;
+  if (!reserveResult && !reserveError && !submitting) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -35,7 +28,23 @@ export function ReserveModal() {
           <X className="w-5 h-5" />
         </button>
 
-        {reserveResult ? (
+        {reserveError ? (
+          <div className="text-center py-4">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="w-8 h-8 text-red-600" />
+            </div>
+            <h3 className="text-xl font-bold text-stone-800 font-serif mb-2">
+              预约失败
+            </h3>
+            <p className="text-sm text-red-600 mb-4">{reserveError}</p>
+            <button
+              onClick={handleClose}
+              className="px-6 py-2 bg-stone-700 text-white rounded-lg hover:bg-stone-600 transition-colors"
+            >
+              知道了
+            </button>
+          </div>
+        ) : reserveResult ? (
           <div className="text-center py-4">
             <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle className="w-8 h-8 text-emerald-600" />
@@ -96,14 +105,26 @@ export function ReserveForm({
   const [nickname, setNickname] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
   const reserve = useStationStore((s) => s.reserve);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nickname.trim() || !description.trim()) return;
+    const trimmedNick = nickname.trim();
+    const trimmedDesc = description.trim();
+    if (!trimmedNick || !trimmedDesc) {
+      setLocalError("请填写完整信息");
+      return;
+    }
     setSubmitting(true);
+    setLocalError(null);
     try {
-      await reserve(stationId, nickname.trim(), description.trim());
+      const success = await reserve(stationId, trimmedNick, trimmedDesc);
+      if (success) {
+        setNickname("");
+        setDescription("");
+        onClose();
+      }
     } finally {
       setSubmitting(false);
     }
@@ -184,6 +205,12 @@ export function ReserveForm({
               text-stone-800 placeholder:text-stone-300"
           />
         </div>
+
+        {localError && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+            {localError}
+          </div>
+        )}
 
         <button
           type="submit"

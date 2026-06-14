@@ -1,24 +1,9 @@
 {
   "stations": {
     "A": {
-      "current": {
-        "queueNumber": 2,
-        "nickname": "???",
-        "description": "????????"
-      },
-      "queue": [
-        {
-          "queueNumber": 3,
-          "nickname": "???",
-          "description": "??????"
-        },
-        {
-          "queueNumber": 4,
-          "nickname": "???",
-          "description": "????,????"
-        }
-      ],
-      "completedToday": 1
+      "current": null,
+      "queue": [],
+      "completedToday": 0
     },
     "B": {
       "current": null,
@@ -26,5 +11,5 @@
       "completedToday": 0
     }
   },
-  "nextQueueNumber": 5
+  "nextQueueNumber": 1
 }

@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import type { AppData } from "./types.js";
+import type { AppData, QueueItem } from "./types.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,21 +45,27 @@ export function reserve(
 
 export function complete(stationId: "A" | "B"): {
   success: boolean;
-  nextInLine: null;
+  nextInLine: QueueItem | null;
 } {
   const data = readData();
   const station = data.stations[stationId];
 
+  if (!station.current) {
+    return { success: false, nextInLine: null };
+  }
+
   station.completedToday += 1;
 
+  let nextInLine: QueueItem | null = null;
   if (station.queue.length > 0) {
     station.current = station.queue.shift()!;
+    nextInLine = station.current;
   } else {
     station.current = null;
   }
 
   writeData(data);
-  return { success: true, nextInLine: null };
+  return { success: true, nextInLine };
 }
 
 export function reset(): { success: boolean } {

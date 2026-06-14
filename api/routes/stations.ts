@@ -26,11 +26,15 @@ router.post("/reserve", (req: Request, res: Response) => {
     res.status(400).json({ error: "请填写完整信息" });
     return;
   }
+  if (!nickname.trim() || !description.trim()) {
+    res.status(400).json({ error: "昵称和故障描述不能为空" });
+    return;
+  }
   if (stationId !== "A" && stationId !== "B") {
     res.status(400).json({ error: "工位号无效" });
     return;
   }
-  const result = repo.reserve(stationId, nickname, description);
+  const result = repo.reserve(stationId, nickname.trim(), description.trim());
   res.json({
     queueNumber: result.queueNumber,
     stationId,
@@ -45,6 +49,10 @@ router.post("/complete", (req: Request, res: Response) => {
     return;
   }
   const result = repo.complete(stationId);
+  if (!result.success) {
+    res.status(400).json({ error: "当前工位空闲，无需完成" });
+    return;
+  }
   res.json(result);
 });
 
