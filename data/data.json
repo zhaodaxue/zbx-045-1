@@ -1,15 +1,40 @@
 {
   "stations": {
     "A": {
-      "current": null,
-      "queue": [],
+      "current": {
+        "queueNumber": 1,
+        "nickname": "张三",
+        "description": "刹车不灵"
+      },
+      "queue": [
+        {
+          "queueNumber": 3,
+          "nickname": "李四",
+          "description": "刹车异响"
+        },
+        {
+          "queueNumber": 4,
+          "nickname": "孙七",
+          "description": "刹车油管漏油"
+        }
+      ],
       "completedToday": 0
     },
     "B": {
-      "current": null,
-      "queue": [],
+      "current": {
+        "queueNumber": 2,
+        "nickname": "王五",
+        "description": "轮胎漏气"
+      },
+      "queue": [
+        {
+          "queueNumber": 5,
+          "nickname": "赵六",
+          "description": "车链掉了"
+        }
+      ],
       "completedToday": 0
     }
   },
-  "nextQueueNumber": 1
+  "nextQueueNumber": 6
 }

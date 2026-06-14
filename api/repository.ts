@@ -6,7 +6,7 @@ import type { AppData, QueueItem } from "./types.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DATA_PATH = process.env.DATA_PATH || path.join(__dirname, "data.json");
+const DATA_PATH = process.env.DATA_PATH || path.join(__dirname, "..", "data", "data.json");
 
 function readData(): AppData {
   const raw = fs.readFileSync(DATA_PATH, "utf-8");

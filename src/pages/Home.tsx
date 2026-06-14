@@ -1,14 +1,43 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useStationStore } from "../stores/stationStore";
 import { useStationsPolling } from "../hooks/usePolling";
 import StationCard from "../components/StationCard";
 import { ReserveForm, ReserveModal as ReserveResultModal } from "../components/ReserveModal";
 import QueueSidebar from "../components/QueueSidebar";
-import { Wrench, Plus, RotateCcw } from "lucide-react";
+import type { StationInfo } from "../types";
+import clsx from "clsx";
+import {
+  Wrench, Plus, RotateCcw, ThumbsUp, Clock, Users, ArrowRight } from "lucide-react";
+
+function getRecommendedStation(stations: StationInfo[]): "A" | "B" | null {
+  const sA = stations.find((s) => s.id === "A");
+  const sB = stations.find((s) => s.id === "B");
+  if (!sA || !sB) return null;
+
+  const qA = sA.queue.length;
+  const qB = sB.queue.length;
+  const freeA = qA < 3;
+  const freeB = qB < 3;
+
+  if (freeA && !freeB) return "A";
+  if (freeB && !freeA) return "B";
+  if (freeA && freeB) {
+    if (qA < qB) return "A";
+    if (qB < qA) return "B";
+    return null;
+  }
+  return null;
+}
 
 export default function Home() {
-  const { stations, fetchStations, reset } = useStationStore();
-  const [showForm, setShowForm] = useState(false);
+  const {
+    stations,
+    fetchStations,
+    reset,
+    reserveFormOpen,
+    highlightDescription,
+    openReserveForm,
+  } = useStationStore();
   const [openQueueId, setOpenQueueId] = useState<string | null>(null);
   const tick = useStationsPolling(5000);
 
@@ -16,6 +45,12 @@ export default function Home() {
     fetchStations();
   }, [tick, fetchStations]);
 
+  const recommended = useMemo(
+    () => getRecommendedStation(stations),
+    [stations]
+  );
+  const stationA = stations.find((s) => s.id === "A");
+  const stationB = stations.find((s) => s.id === "B");
   const openStation = stations.find((s) => s.id === openQueueId);
 
   return (
@@ -43,7 +78,7 @@ export default function Home() {
               重置
             </button>
             <button
-              onClick={() => setShowForm(true)}
+              onClick={() => openReserveForm()}
               className="flex items-center gap-1.5 px-5 py-2.5 bg-white text-emerald-900
                 font-semibold rounded-xl shadow-lg hover:shadow-xl
                 active:translate-y-0.5 transition-all"
@@ -56,6 +91,104 @@ export default function Home() {
       </header>
 
       <main className="max-w-4xl mx-auto px-6 py-8">
+        {stations.length >= 2 && (
+          <div className="mb-6 bg-white rounded-2xl border-2 border-stone-200 shadow-md p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-sm font-medium text-stone-600 font-serif">
+                工位实时对比
+              </h2>
+              {recommended && (
+                <span className="text-xs text-stone-400 flex items-center gap-1">
+                  <ThumbsUp className="w-3.5 h-3.5" />
+                  推荐更优工位已标注
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {(["A", "B"] as const).map((id) => {
+                const s = id === "A" ? stationA : stationB;
+                if (!s) return null;
+                const isRecommended = recommended === id;
+                const isOverloaded = s.queue.length >= 3;
+                return (
+                  <div
+                    key={id}
+                    className={clsx(
+                      "relative rounded-xl p-4 border-2 transition-all",
+                      isRecommended
+                        ? "bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-300 shadow-emerald-100 shadow-md"
+                        : isOverloaded
+                        ? "bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200"
+                        : "bg-stone-50 border-stone-200"
+                    )}
+                  >
+                    {isRecommended && (
+                      <button
+                        onClick={() => openReserveForm(id)}
+                        className="absolute -top-2.5 -right-2.5 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md hover:bg-emerald-700 active:scale-95 transition-all flex items-center gap-1 z-10"
+                      >
+                        <ThumbsUp className="w-3 h-3" />
+                        推荐
+                      </button>
+                    )}
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={clsx(
+                            "w-9 h-9 rounded-lg flex items-center justify-center",
+                            isRecommended
+                              ? "bg-emerald-700"
+                              : isOverloaded
+                              ? "bg-orange-500"
+                              : "bg-stone-600"
+                          )}
+                        >
+                          <span className="text-white font-bold text-sm">
+                            {id}
+                          </span>
+                        </div>
+                        <span className="font-serif font-bold text-stone-700">
+                          工位 {id}
+                        </span>
+                      </div>
+                      {s.current ? (
+                        <span className="text-xs text-stone-500">维修中</span>
+                      ) : (
+                        <span className="text-xs text-emerald-600 font-medium">
+                          空闲
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <Users className={clsx("w-4 h-4", isOverloaded ? "text-orange-500" : "text-stone-400")} />
+                        <span className="text-sm text-stone-700">
+                          等待 <strong className="font-serif">{s.queue.length}</strong> 人
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Clock className={clsx("w-4 h-4", isOverloaded ? "text-orange-500" : "text-stone-400")} />
+                        <span className="text-sm text-stone-700">
+                          约 <strong className="font-serif">{s.estimatedMinutes}</strong> 分钟
+                        </span>
+                      </div>
+                    </div>
+                    {isRecommended && (
+                      <button
+                        onClick={() => openReserveForm(id)}
+                        className="mt-3 w-full text-sm flex items-center justify-center gap-1 py-1.5 rounded-lg bg-emerald-700 text-white py-1.5 hover:bg-emerald-600 active:translate-y-px transition-all"
+                      >
+                        立即预约工位{id}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {stations.map((station) => (
             <StationCard
@@ -77,7 +210,7 @@ export default function Home() {
         街道便民服务点 · 自行车维修工位预约系统
       </footer>
 
-      {showForm && <ReserveForm onClose={() => setShowForm(false)} />}
+      {reserveFormOpen && <ReserveForm />}
       <ReserveResultModal />
 
       {openStation && (
@@ -85,6 +218,7 @@ export default function Home() {
           stationId={openStation.id}
           queue={openStation.queue}
           current={openStation.current}
+          highlightDescription={highlightDescription}
           onClose={() => setOpenQueueId(null)}
         />
       )}

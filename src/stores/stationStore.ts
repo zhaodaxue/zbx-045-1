@@ -6,6 +6,9 @@ interface StationState {
   loading: boolean;
   reserveResult: ReserveResponse | null;
   reserveError: string | null;
+  reserveFormOpen: boolean;
+  preselectedStationId: "A" | "B" | null;
+  highlightDescription: string | null;
   fetchStations: () => Promise<void>;
   reserve: (
     stationId: "A" | "B",
@@ -15,6 +18,9 @@ interface StationState {
   complete: (stationId: "A" | "B") => Promise<void>;
   reset: () => Promise<void>;
   clearReserveResult: () => void;
+  openReserveForm: (preselectedStationId?: "A" | "B") => void;
+  closeReserveForm: () => void;
+  setHighlightDescription: (text: string | null) => void;
 }
 
 export const useStationStore = create<StationState>((set) => ({
@@ -22,6 +28,9 @@ export const useStationStore = create<StationState>((set) => ({
   loading: false,
   reserveResult: null,
   reserveError: null,
+  reserveFormOpen: false,
+  preselectedStationId: null,
+  highlightDescription: null,
 
   fetchStations: async () => {
     set({ loading: true });
@@ -81,11 +90,30 @@ export const useStationStore = create<StationState>((set) => ({
       });
       const res = await fetch("/api/stations");
       const data = await res.json();
-      set({ stations: data.stations });
+      set({ stations: data.stations, highlightDescription: null });
     } catch {
       // ignore
     }
   },
 
   clearReserveResult: () => set({ reserveResult: null, reserveError: null }),
+
+  openReserveForm: (preselectedStationId) => {
+    set({
+      reserveFormOpen: true,
+      preselectedStationId: preselectedStationId || null,
+      highlightDescription: null,
+    });
+  },
+
+  closeReserveForm: () => {
+    set({
+      reserveFormOpen: false,
+      preselectedStationId: null,
+    });
+  },
+
+  setHighlightDescription: (text) => {
+    set({ highlightDescription: text });
+  },
 }));
